@@ -1,0 +1,1 @@
+Return pickup arranged within 48 hours in metro cities.

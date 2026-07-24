@@ -1,0 +1,62 @@
+[
+  {
+    "id": 1,
+    "text": "I ordered a blue saree but received a pink one. I want an exchange."
+  },
+  {
+    "id": 2,
+    "text": "The shoes I received are damaged. Please replace them."
+  },
+  {
+    "id": 3,
+    "text": "My order is showing delivered, but I never received it."
+  },
+  {
+    "id": 4,
+    "text": "I received the wrong size of jeans."
+  },
+  {
+    "id": 5,
+    "text": "The package was missing one item."
+  },
+  {
+    "id": 6,
+    "text": "My refund has not been credited even after ten days."
+  },
+  {
+    "id": 7,
+    "text": "I accidentally paid twice for the same order."
+  },
+  {
+    "id": 8,
+    "text": "The product quality is very poor compared to the pictures."
+  },
+  {
+    "id": 9,
+    "text": "I want to cancel my order because it has not been shipped yet."
+  },
+  {
+    "id": 10,
+    "text": "The delivery is delayed by five days."
+  },
+  {
+    "id": 11,
+    "text": "The tracking status has not changed for a week."
+  },
+  {
+    "id": 12,
+    "text": "The product stopped working after one day."
+  },
+  {
+    "id": 13,
+    "text": "I received an empty package."
+  },
+  {
+    "id": 14,
+    "text": "The seller sent a completely different product."
+  },
+  {
+    "id": 15,
+    "text": "I entered the wrong address. Can I update it before delivery?"
+  }
+]

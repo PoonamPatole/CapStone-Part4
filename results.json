@@ -1,0 +1,22 @@
+[
+    {
+        "category": "Wrong Product",
+        "urgency": "Low",
+        "summary": "Received wrong size of jeans."
+    },
+    {
+        "category": "Missing Item",
+        "urgency": "Low",
+        "summary": "Package was missing one item."
+    },
+    {
+        "category": "Delivery",
+        "urgency": "Low",
+        "summary": "Delayed delivery by 5 days"
+    },
+    {
+        "category": "Wrong Product",
+        "urgency": "Low",
+        "summary": "Received empty package"
+    }
+]
