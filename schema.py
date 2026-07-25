@@ -1,24 +1,23 @@
 from pydantic import BaseModel
 from typing import Literal
 
-class TicketSchema(BaseModel):
-    category: Literal[
-        "Wrong Product",
-        "Damaged Product",
-        "Missing Item",
-        "Refund",
-        "Payment",
-        "Delivery",
-        "Cancellation",
-        "Tracking",
-        "Address Update",
-        "Quality Issue"
+
+class MatchInsight(BaseModel):
+    match_summary: str
+
+    winning_team: str
+
+    match_type: Literal[
+        "League",
+        "Playoff",
+        "Qualifier",
+        "Eliminator",
+        "Final"
     ]
 
-    urgency: Literal[
-        "Low",
-        "Medium",
-        "High"
+    performance: Literal[
+        "Excellent",
+        "Good",
+        "Average",
+        "Poor"
     ]
-
-    summary: str

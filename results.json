@@ -1,22 +1,14 @@
 [
     {
-        "category": "Wrong Product",
-        "urgency": "Low",
-        "summary": "Received wrong size of jeans."
+        "match_summary": "Chennai Super Kings won by 13 runs",
+        "winning_team": "Chennai Super Kings",
+        "match_type": "League",
+        "performance": "Excellent"
     },
     {
-        "category": "Missing Item",
-        "urgency": "Low",
-        "summary": "Package was missing one item."
-    },
-    {
-        "category": "Delivery",
-        "urgency": "Low",
-        "summary": "Delayed delivery by 5 days"
-    },
-    {
-        "category": "Wrong Product",
-        "urgency": "Low",
-        "summary": "Received empty package"
+        "match_summary": "Chennai Super Kings won by 13 runs",
+        "winning_team": "Chennai Super Kings",
+        "match_type": "League",
+        "performance": "Excellent"
     }
 ]

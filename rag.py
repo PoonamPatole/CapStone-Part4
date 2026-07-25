@@ -1,88 +1,69 @@
-import os
-import ollama
-
-from langchain_community.document_loaders import TextLoader
+from langchain_community.document_loaders import DirectoryLoader, TextLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
-
+from langchain_community.embeddings import HuggingFaceEmbeddings
 from langchain_community.vectorstores import FAISS
-from langchain_huggingface import HuggingFaceEmbeddings
+import ollama
+# Load all text documents
+loader = DirectoryLoader(
+    "documents",
+    glob="*.txt",
+    loader_cls=TextLoader
+)
 
-# Load Document.............................
-def load_documents():
-    docs = []
-    folder = "documents"
-    for file in os.listdir(folder):
-        if file.endswith(".txt"):
+documents = loader.load()
 
-            loader = TextLoader(os.path.join(folder, file))
+print(f"Loaded {len(documents)} documents")
+# Split document in chunks...............
+text_splitter = RecursiveCharacterTextSplitter(
+    chunk_size=500,
+    chunk_overlap=50
+)
 
-            docs.extend(loader.load())
+chunks = text_splitter.split_documents(documents)
 
-    return docs
-documents = load_documents()
+print(f"Created {len(chunks)} chunks")
+# Create embeddings....................
+embedding_model = HuggingFaceEmbeddings(
+    model_name="sentence-transformers/all-MiniLM-L6-v2"
+)
+# Create FAISS vector store.................
+vectorstore = FAISS.from_documents(
+    chunks,
+    embedding_model
+)
+print("Vector store created successfully!")
+# Create Retriver................
+retriever = vectorstore.as_retriever(search_kwargs={"k": 2})
+queries = [
+    "Who won the first IPL season?",
+    "What is the Impact Player rule?",
+    "How many overseas players are allowed in a team?",
+    "Which teams have won multiple IPL titles?",
+    "How does the IPL playoff system work?"
+]
 
-# Split documents in chunks...................
-def split_documents(documents):
-    splitter = RecursiveCharacterTextSplitter(
+for query in queries:
 
-        chunk_size=500,
+    print("=" * 70)
+    print("Question:", query)
 
-        chunk_overlap=100
+    retrieved_docs = retriever.invoke(query)
 
-    )
+    print("\nRetrieved Chunks:\n")
 
-    return splitter.split_documents(documents)
+    context = ""
 
-# Generate embedding..............
-def create_vector_store(chunks):
+    for i, doc in enumerate(retrieved_docs, start=1):
+        print(f"Chunk {i}:")
+        print(doc.page_content)
+        print("-" * 60)
 
-    embeddings = HuggingFaceEmbeddings(
-
-        model_name="sentence-transformers/all-MiniLM-L6-v2"
-
-    )
-
-    vector_store = FAISS.from_documents(
-
-        chunks,
-
-        embeddings
-
-    )
-
-    return vector_store
-
-# Retrieval............................
-def retrieve_documents(query, vector_store):
-
-    results = vector_store.similarity_search(query, k=3)
-
-    return results
-
-# ollama call................................
-def ask_llm(prompt):
-
-    response = ollama.generate(
-        model="llama3.2:latest",
-        prompt=prompt
-    )
-
-    return response["response"]
-# Generate the ollama answer feedback......................
-def generate_answer(query, retrieved_docs):
-
-    context = "\n\n".join([doc.page_content for doc in retrieved_docs])
+        context += doc.page_content + "\n"
 
     prompt = f"""
-You are a Meesho customer support assistant.
+You are an IPL expert.
 
-Use ONLY the information provided in the context.
-
-If the answer is not present in the context, reply exactly:
-
-"I don't have enough information in the provided documents."
-
-Do not make up information.
+Answer ONLY using the information provided below.
 
 Context:
 {context}
@@ -90,54 +71,20 @@ Context:
 Question:
 {query}
 
-Answer:
+If the answer is not found, say:
+'I could not find this information in the provided documents.'
 """
 
-    return ask_llm(prompt)
-# Build everything......................
-documents = load_documents()
-print("Documents Loaded:", len(documents))
+    response = ollama.chat(
+        model="llama3.2",
+        messages=[
+            {
+                "role": "user",
+                "content": prompt
+            }
+        ]
+    )
 
-for i, doc in enumerate(documents):
-    print(f"\nDocument {i+1}:")
-    print("Length:", len(doc.page_content))
-    print(doc.page_content[:200])   # Print first 200 characters
-print("Documents Loaded:", len(documents))
-
-chunks = split_documents(documents)
-
-print("Chunks Created:", len(chunks))
-
-vector_store = create_vector_store(chunks)
-
-print("Vector Store Created Successfully")
-
-query = "How many days do I have to exchange a product?"
-
-retrieved_docs = retrieve_documents(query, vector_store)
-
-print("\nRetrieved Chunks:\n")
-
-queries = [
-    "How many days do I have to exchange a product?",
-    "How long does a refund take?",
-    "Can I change my delivery address?",
-    "What payment methods are accepted?",
-    "Can I cancel my order after it is shipped?"
-]
-
-for query in queries:
-    print("\n" + "=" * 60)
-    print("Question:", query)
-
-    retrieved_docs = retrieve_documents(query, vector_store)
-
-    print("\nRetrieved Chunks:")
-    for i, doc in enumerate(retrieved_docs, start=1):
-        print(f"\nChunk {i}:")
-        print(doc.page_content)
-
-    answer = generate_answer(query, retrieved_docs)
-
-    print("\nGenerated Answer:")
-    print(answer)
+    print("\nGenerated Answer:\n")
+    print(response["message"]["content"])
+    print("\n")

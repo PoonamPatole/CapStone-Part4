@@ -1,312 +1,233 @@
-# Part 4 – LLM-Powered Structured Insight & Retrieval Feature
+# IPL LLM-Powered Structured Extraction & Retrieval (RAG) Pipeline
 
-## Student Information
+## Project Overview
 
-**Project Title:** Meesho Customer Support Assistant using Ollama and RAG
+This project is Part 4 of the AI & Data Analytics Capstone. It demonstrates two complete LLM-powered pipelines:
 
----
+1. **Structured Information Extraction** using Ollama and Pydantic.
+2. **Retrieval-Augmented Generation (RAG)** using LangChain, Sentence Transformers, FAISS, and Ollama.
 
-# Project Overview
-
-This project demonstrates two LLM-powered pipelines:
-
-1. **Structured Information Extraction with Schema Validation**
-2. **Retrieval-Augmented Generation (RAG)**
-
-The project uses the **Llama 3.2** model running locally through **Ollama**. No paid API or cloud-based LLM service is required.
+The project uses IPL (Indian Premier League) data and documents to extract structured insights and answer questions based only on the provided documents.
 
 ---
 
-# Tools and Technologies
-
-* Python
-* Ollama
-* Llama 3.2 (Local LLM)
-* Pydantic
-* LangChain
-* Sentence Transformers
-* FAISS
 
 ---
 
-# Part 1 – Structured Information Extraction
+# Task 1 – Structured Extraction
 
 ## Objective
 
-The objective of this task is to convert unstructured customer complaints into structured information using a Large Language Model.
-
-The extracted information includes:
-
-* Category
-* Urgency
-* Summary
-
----
+Convert unstructured IPL match information into validated structured data using an LLM.
 
 ## Dataset
 
-A dataset named **support_tickets.json** was created containing **15 customer support tickets** related to Meesho orders.
+* Source: `matches_cleaned.csv`
+* Records Processed: First 15 match records
 
-Example issues include:
+Each record is converted into natural language before being sent to the LLM.
 
-* Wrong product received
-* Wrong colour delivered
-* Damaged product
-* Missing item
-* Refund delay
-* Payment issue
-* Delivery delay
-* Address update request
-* Exchange request
-* Cancellation request
+---
+
+## LLM Used
+
+**Model:** Ollama - `llama3.2`
+
+**Reason for Choice:**
+
+* Runs locally without API cost.
+* Fast and suitable for structured extraction.
+* Easy to integrate with Python.
 
 ---
 
 ## Prompt Design
 
-The LLM was instructed to act as a **Meesho Customer Support Analyst**.
+The prompt instructs the model to act as an IPL cricket analyst and return only valid JSON containing:
 
-The prompt instructed the model to extract:
-
-* Category
-* Urgency
-* Summary
-
-The prompt also restricted the allowed category and urgency values and instructed the model to return JSON.
+* match_summary
+* winning_team
+* match_type
+* performance
 
 ---
 
 ## Schema Validation
 
-A Pydantic schema named **TicketSchema** validates every response.
+Pydantic validates every response using the following fields:
 
-Fields:
+* match_summary (String)
+* winning_team (String)
+* match_type (Allowed values: League, Playoff, Qualifier, Eliminator, Final)
+* performance (Allowed values: Excellent, Good, Average, Poor)
 
-* category
-* urgency
-* summary
-
-Validation ensures:
-
-* Correct data types
-* Allowed category values
-* Allowed urgency values
-
-Only validated records are stored in **results.json**.
+Any response not matching the schema is rejected.
 
 ---
 
 ## Validation Failure Demonstration
 
-A malformed fixture was intentionally created.
+A manually created malformed response was tested.
 
-Fixture:
+Malformed Fixture:
 
 ```json
 {
-  "category": "Wrong Item",
-  "urgency": "Urgent",
-  "summary": 123
+    "match_summary": "Mumbai won the match.",
+    "winning_team": "Mumbai Indians",
+    "match_type": "league",
+    "performance": "Amazing"
 }
 ```
 
-### Validation Result
+### Detection
 
-The schema rejected the fixture because:
+Pydantic generated validation errors because:
 
-* "Wrong Item" is not an allowed category.
-* "Urgent" is not an allowed urgency value.
-* Summary must be a string but an integer was provided.
+* `league` is not a valid value (expected `League`)
+* `Amazing` is not an allowed performance value
 
-The invalid record was rejected and was not added to the final results.
+### Handling
+
+The record was rejected, and the validation errors were printed. The invalid data was not added to the final results.
 
 ---
 
-# Part 2 – Retrieval-Augmented Generation (RAG)
+## Output
+
+Validated structured data is stored in:
+
+```
+results.json
+```
+
+---
+
+# Task 2 – Retrieval-Augmented Generation (RAG)
 
 ## Objective
 
-The objective is to answer customer questions using company policy documents instead of relying only on the language model's internal knowledge.
+Answer IPL-related questions using retrieved document chunks instead of relying only on the LLM's internal knowledge.
 
 ---
 
-## Documents
+## Documents Used
 
-Five policy documents were created:
+Five IPL documents were created:
 
-* return_policy.txt
-* exchange_policy.txt
-* refund_policy.txt
-* delivery_policy.txt
-* payment_policy.txt
+* history.txt
+* rules.txt
+* teams.txt
+* venues.txt
+* tournaments.txt
 
-The combined size of these documents exceeds **2,000 words**.
+Combined document size exceeds 2,000 words.
 
 ---
 
 ## Chunking
 
-Documents are split into smaller chunks using:
+Library:
 
-**RecursiveCharacterTextSplitter**
+* RecursiveCharacterTextSplitter
 
-This improves retrieval accuracy.
+Settings:
+
+* Chunk Size: 500
+* Chunk Overlap: 50
+
+Reason:
+
+Breaking large documents into smaller chunks improves retrieval accuracy.
 
 ---
 
 ## Embedding Model
 
-Embedding Model:
+**Model:**
 
-**sentence-transformers/all-MiniLM-L6-v2**
+`sentence-transformers/all-MiniLM-L6-v2`
 
-Reason:
+**Reason for Choice:**
 
-This model is lightweight, free, fast, and provides good semantic embeddings suitable for small RAG applications.
+* Free
+* Lightweight
+* Fast
+* Produces high-quality semantic embeddings
 
 ---
 
 ## Vector Store
 
-Vector Store:
-
 **FAISS**
 
 Reason:
 
-FAISS is fast, lightweight, open source, and works well for similarity search on local machines.
+* Fast similarity search
+* Lightweight
+* Easy LangChain integration
+* Works locally
 
 ---
 
-## Large Language Model
+## Retrieval Process
 
-LLM:
+For every user query:
 
-**Llama 3.2**
-
-Reason:
-
-Llama 3.2 runs locally using Ollama, requires no paid API, and is suitable for offline experimentation.
-
----
-
-## RAG Workflow
-
-1. Load policy documents.
-2. Split documents into chunks.
-3. Generate embeddings.
-4. Store embeddings in FAISS.
-5. Accept a user question.
-6. Retrieve the most relevant document chunks.
-7. Send the retrieved context to Llama 3.2.
-8. Generate a grounded answer.
+1. Convert query into an embedding.
+2. Retrieve the top 2 most similar document chunks.
+3. Send the retrieved context to Ollama.
+4. Generate a grounded answer using only the retrieved information.
 
 ---
 
-# Example Queries
+## Example Queries
 
-### Query 1
+1. Who won the first IPL season?
+2. What is the Impact Player rule?
+3. How many overseas players are allowed?
+4. Which teams have won multiple IPL titles?
+5. How does the IPL playoff system work?
 
-How many days do I have to exchange a product?
-
-The system retrieved the exchange policy and generated an answer using the retrieved document.
-
----
-
-### Query 2
-
-How long does a refund take?
-
-The system searched the refund policy before generating the response.
+For every query, the retrieved document chunks and the generated answer are displayed.
 
 ---
 
-### Query 3
+# Technologies Used
 
-Can I change my delivery address?
-
-The retrieval step searched the delivery policy and generated the answer using the available context.
-
----
-
-### Query 4
-
-What payment methods are accepted?
-
-The payment policy document was retrieved before answering.
+* Python
+* Pandas
+* Ollama
+* Pydantic
+* LangChain
+* FAISS
+* Sentence Transformers
 
 ---
 
-### Query 5
-
-Can I cancel my order after it is shipped?
-
-The system searched the available documents and generated an answer based only on the retrieved information.
-
 ---
 
-# Project Structure
+# Installation
 
-```
-PART_4/
-│
-├── extraction.py
-├── schema.py
-├── support_tickets.json
-├── results.json
-├── malformed_fixture.json
-├── validate_fixture.py
-├── rag.py
-├── requirements.txt
-├── README.md
-│
-└── documents/
-    ├── return_policy.txt
-    ├── exchange_policy.txt
-    ├── refund_policy.txt
-    ├── delivery_policy.txt
-    └── payment_policy.txt
-```
+Install dependencies:
 
----
-
-# Environment Variables
-
-No API keys are required.
-
-The project uses a locally installed Ollama model.
-
-Model:
-
-```
-llama3.2:latest
-```
-
----
-
-# How to Run
-
-Install the required packages:
-
-```
+```bash
 pip install -r requirements.txt
 ```
 
-Run Structured Extraction:
+---
 
-```
+# Run Structured Extraction
+
+```bash
 python extraction.py
 ```
 
-Run Validation Demo:
+---
 
-```
-python validate_fixture.py
-```
+# Run RAG Pipeline
 
-Run the RAG Pipeline:
-
-```
+```bash
 python rag.py
 ```
 
@@ -314,4 +235,9 @@ python rag.py
 
 # Conclusion
 
-This project demonstrates how Large Language Models can be used for structured information extraction and Retrieval-Augmented Generation. Schema validation using Pydantic ensures reliable structured outputs, while the RAG pipeline retrieves relevant policy information before generating answers, resulting in responses grounded in the available documents.
+This project demonstrates two complete LLM applications:
+
+* Structured extraction with schema validation using Pydantic.
+* Retrieval-Augmented Generation using LangChain, Sentence Transformers, FAISS, and Ollama.
+
+The project successfully validates structured outputs, detects malformed responses, retrieves relevant document chunks, and generates grounded answers based only on the provided IPL knowledge base.
